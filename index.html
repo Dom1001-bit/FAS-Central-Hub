@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en" class=""> <!-- 'dark' class will be added here for dark mode -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HUB | Central Directory</title>
+    <link rel="icon" type="image/png" href="https://i.imgur.com/Qi9zL17.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Modern Icons Library -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --background: #fdfdfd;
+            --foreground: #09090b;
+            --sidebar-bg: #ffffff;
+            --card-bg: rgba(255, 255, 255, 0.7);
+            --card-border: rgba(0, 0, 0, 0.05);
+            --card-foreground: #09090b;
+            --primary-start: #000000;
+            --primary-end: #18181b;
+            --primary-foreground: #ffffff;
+            --secondary-bg: rgba(244, 244, 245, 0.6);
+            --secondary-foreground: #09090b;
+            --muted-foreground: #71717a;
+            --destructive: #ef4444;
+            --destructive-foreground: #ffffff;
+            --ring: #09090b;
+            --mouse-x: 50%;
+            --mouse-y: 50%;
+            --icon-stage-bg: #f4f4f5;
+        }
+
+        .dark {
+            --background: #050505;
+            --foreground: #fafafa;
+            --sidebar-bg: #000000;
+            --card-bg: rgba(15, 15, 15, 0.4);
+            --card-border: rgba(255, 255, 255, 0.04);
+            --card-foreground: #fafafa;
+            --primary-start: #ffffff;
+            --primary-end: #e4e4e7;
+            --primary-foreground: #000000;
+            --secondary-bg: rgba(24, 24, 27, 0.7);
+            --secondary-foreground: #fafafa;
+            --muted-foreground: #a1a1aa;
+            --destructive: #f43f5e;
+            --destructive-foreground: #ffffff;
+            --ring: #fafafa;
+            --icon-stage-bg: #0f0f0f;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--foreground);
+            transition: background-color 0.4s ease;
+            overflow: hidden;
+            letter-spacing: -0.015em;
+        }
+
+        h1, h2, h3, h4, .btn-primary {
+            font-family: 'Poppins', sans-serif;
+            letter-spacing: -0.04em;
+        }
+
+        /* Dynamic Logo Logic */
+        .brand-logo {
+            transition: filter 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .dark .brand-logo {
+            filter: invert(1) brightness(10);
+        }
+
+        #bg-wrap {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; overflow: hidden;
+            background: radial-gradient(circle at var(--mouse-x) var(--mouse-y), rgba(0, 0, 0, 0.01) 0%, transparent 40%);
+        }
+        .dark #bg-wrap {
+            background: radial-gradient(circle at var(--mouse-x) var(--mouse-y), rgba(255, 255, 255, 0.01) 0%, transparent 40%);
+        }
+
+        .glass-panel {
+            background-color: var(--card-bg);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid var(--card-border);
+        }
+
+        .input-base {
+            background-color: var(--secondary-bg);
+            border: 1px solid var(--card-border);
+            color: var(--foreground);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .input-base:focus {
+            border-color: var(--foreground);
+            background-color: var(--background);
+            outline: none;
+        }
+
+        .btn-primary { 
+            background: var(--foreground); color: var(--background);
+            font-weight: 800; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 8px 16px -4px rgba(0,0,0,0.1); }
+
+        /* Performance Optimized Grid */
+        .project-card {
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            border-radius: 14px;
+            opacity: 0; transform: translateY(12px);
+        }
+        .project-card.visible { opacity: 1; transform: translateY(0); }
+        .project-card:hover {
+            border-color: var(--foreground);
+            transform: translateY(-4px);
+            background-color: var(--background);
+        }
+        .project-card.dragging { opacity: 0.1; transform: scale(0.96); }
+        
+        .sidebar-filter-link { 
+            transition: all 0.2s ease;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+        }
+        .sidebar-filter-link.active {
+            background-color: var(--foreground);
+            color: var(--background);
+        }
+        .sidebar-filter-link:hover:not(.active) {
+            padding-left: 1.5rem;
+            background-color: var(--secondary-bg);
+        }
+
+        .status-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; margin-right: 8px; flex-shrink: 0; }
+        .status-dot.online { background-color: #10b981; }
+        .status-dot.offline { background-color: #ef4444; }
+        .status-dot.checking { background-color: #71717a; opacity: 0.3; }
+
+        .tag-badge {
+            background-color: var(--secondary-bg); color: var(--muted-foreground); text-transform: uppercase; font-size: 7px; font-weight: 800; letter-spacing: 0.02em; padding: 2px 6px; border-radius: 3px;
+        }
+        
+        .tag-input-badge {
+            display: inline-flex; align-items: center; background-color: var(--foreground); color: var(--background); padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; margin: 2px; font-weight: 800;
+        }
+
+        .command-palette-item.selected {
+            background-color: var(--foreground);
+            color: var(--background);
+        }
+        .command-palette-item.selected i { color: var(--background) !important; }
+
+        .modal { transition: opacity 0.2s ease; }
+        .modal-content { transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); transform: scale(0.98) translateY(10px); }
+        .modal:not(.opacity-0) .modal-content { transform: scale(1) translateY(0); }
+
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-thumb { background-color: var(--muted-foreground); border-radius: 10px; opacity: 0.1; }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div id="bg-wrap"></div>
+
+    <!-- Omni-Search (⌘ K) -->
+    <div id="command-palette" class="modal fixed inset-0 z-[200] flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-md p-4 opacity-0 pointer-events-none transition-all">
+        <div class="modal-content glass-panel w-full max-w-xl rounded-2xl shadow-3xl overflow-hidden flex flex-col max-h-[75vh]">
+            <div class="p-6 border-b border-[var(--card-border)] flex items-center space-x-4">
+                <i data-lucide="search" class="text-[var(--muted-foreground)] w-5 h-5"></i>
+                <input type="text" id="command-input" placeholder="Search..." class="bg-transparent w-full text-sm focus:outline-none font-bold tracking-tight" autocomplete="off">
+                <div class="px-2 py-1 rounded bg-[var(--secondary-bg)] text-[9px] font-black text-[var(--muted-foreground)] border border-[var(--card-border)] uppercase">ESC</div>
+            </div>
+            <div id="command-results" class="overflow-y-auto p-2 space-y-1"></div>
+            <div class="p-3 bg-[var(--secondary-bg)]/50 border-t border-[var(--card-border)] text-[9px] font-bold uppercase opacity-40 px-6 flex justify-between tracking-widest">
+                <span>↑↓ Navigate</span>
+                <span>Enter Select</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Module -->
+    <div id="auth-container" class="w-full min-h-screen flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md mx-auto rounded-[3rem] shadow-2xl p-14 text-center">
+            <div class="mb-14 flex flex-col items-center text-center">
+                <img src="https://i.imgur.com/Qi9zL17.png" alt="Logo" class="brand-logo h-48 mb-8">
+                <h1 class="text-sm font-black uppercase tracking-[0.5em] opacity-30">Central Hub</h1>
+            </div>
+            
+            <form id="login-form" class="space-y-4 max-w-sm mx-auto">
+                <h2 class="text-3xl font-black uppercase italic tracking-tighter mb-8 leading-none">Login</h2>
+                <div class="space-y-2">
+                    <input type="email" id="email" name="email" required placeholder="Email Address" class="input-base w-full rounded-2xl px-6 py-4 text-center text-sm font-bold tracking-tight">
+                    <input type="password" id="password" name="password" required placeholder="Password" class="input-base w-full rounded-2xl px-6 py-4 text-center text-sm font-bold tracking-tight">
+                </div>
+                <button type="submit" class="btn-primary w-full py-5 rounded-2xl shadow-xl text-sm tracking-[0.3em] mt-8 uppercase italic">Sign In</button>
+                <p id="auth-error" class="text-red-500 text-[10px] mt-4 font-bold h-4 uppercase tracking-widest text-center"></p>
+            </form>
+
+            <form id="signup-form" class="hidden space-y-4 max-w-sm mx-auto">
+                 <h2 class="text-3xl font-black uppercase italic tracking-tighter mb-8 leading-none">Sign Up</h2>
+                 <div class="space-y-2">
+                    <input type="email" id="signup-email" name="email" required placeholder="Email Address" class="input-base w-full rounded-xl px-6 py-4 text-center text-sm font-bold tracking-tight">
+                    <input type="password" id="signup-password" name="password" required placeholder="Create Password" class="input-base w-full rounded-xl px-6 py-4 text-center text-sm font-bold tracking-tight">
+                </div>
+                <button type="submit" class="btn-primary w-full py-5 rounded-xl text-sm tracking-[0.2em] mt-8 uppercase italic">Create Account</button>
+                <p id="signup-error" class="text-red-500 text-[10px] mt-4 font-bold h-4 uppercase tracking-widest text-center"></p>
+            </form>
+
+            <div class="mt-12 pt-6 border-t border-[var(--card-border)]">
+                <a href="#" id="auth-toggle-link" class="text-[10px] font-bold tracking-widest text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors uppercase">Don't have an account? Sign Up</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Dashboard -->
+    <div id="app-container" class="hidden h-screen w-full flex">
+        <aside id="sidebar" class="w-72 bg-[var(--sidebar-bg)] border-r border-[var(--card-border)] flex flex-col p-10">
+            <div id="sidebar-branding" class="flex flex-col items-center text-center mb-20">
+                <img src="https://i.imgur.com/Qi9zL17.png" alt="Logo" class="brand-logo h-16 mb-6">
+                <h1 class="text-xl font-black uppercase tracking-tighter italic leading-none">Central Hub</h1>
+                <div class="w-8 h-1 bg-[var(--foreground)] mt-4 opacity-10 rounded-full"></div>
+            </div>
+            
+            <div class="text-[9px] font-black uppercase text-[var(--muted-foreground)] mb-6 tracking-[0.4em] px-2 opacity-40 text-left">Navigation</div>
+            <nav id="filter-navigation" class="flex-grow space-y-1.5 text-left"></nav>
+
+            <div class="mt-auto pt-10 border-t border-[var(--card-border)] space-y-3 text-left">
+                <div id="user-profile-container" class="mb-4 text-left"></div>
+                <button id="theme-switcher" class="w-full flex items-center justify-start space-x-3 px-4 py-4 rounded-2xl text-[10px] font-bold text-[var(--muted-foreground)] hover:bg-[var(--secondary-bg)] transition-all border border-transparent hover:border-[var(--card-border)]">
+                    <i data-lucide="moon" class="w-4 h-4"></i>
+                    <span class="uppercase tracking-widest">Toggle Theme</span>
+                </button>
+                 <button id="sign-out-btn" class="w-full flex items-center justify-start space-x-3 px-4 py-4 rounded-2xl text-[10px] font-bold text-[var(--muted-foreground)] hover:text-red-500 transition-all border border-transparent hover:border-red-100 dark:hover:border-red-900/30">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span class="uppercase tracking-widest">Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <div id="main-content-wrapper" class="flex-1 flex flex-col h-screen overflow-hidden">
+            <header class="flex-shrink-0 relative z-30 bg-[var(--background)] p-8 flex items-center justify-between border-b border-[var(--card-border)]">
+                <div class="relative w-full max-w-sm text-left">
+                   <input type="text" id="search-input" placeholder="Search..." class="input-base w-full pl-12 pr-6 py-4 rounded-2xl text-[11px] font-bold tracking-tight uppercase tracking-widest">
+                    <div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
+                        <i data-lucide="search" class="h-4 w-4 text-[var(--muted-foreground)]"></i>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-6">
+                    <div id="admin-controls" class="hidden flex items-center space-x-3">
+                        <button id="add-project-btn" class="btn-primary p-4 rounded-2xl shadow-lg transition-transform hover:scale-105" title="Add">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                        <button id="manage-users-btn" class="btn-secondary p-4 rounded-2xl shadow-lg transition-transform hover:scale-105" title="Users">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                     <div class="relative">
+                        <button id="notification-btn" class="btn-secondary p-4 rounded-2xl" title="Logs">
+                            <i data-lucide="activity" class="w-4 h-4"></i>
+                            <div id="notification-dot" class="hidden absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-[var(--background)]"></div>
+                        </button>
+                        <div id="notification-panel" class="hidden absolute right-0 mt-5 w-96 glass-panel rounded-[2rem] shadow-3xl z-50 overflow-hidden text-left">
+                            <div class="p-6 border-b border-[var(--card-border)] flex justify-between items-center bg-[var(--secondary-bg)]/40">
+                                <h3 class="font-bold uppercase text-[10px] tracking-[0.2em]">Updates</h3>
+                                <button id="clear-notifications-btn" class="text-[9px] font-bold uppercase underline opacity-50 hover:opacity-100">Clear</button>
+                            </div>
+                            <ul id="notification-list" class="max-h-[30rem] overflow-y-auto"></ul>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main id="main-content" class="flex-1 overflow-y-auto p-12 md:p-16">
+                <div id="loading-indicator" class="text-center py-32">
+                     <div class="inline-block h-12 w-12 animate-spin rounded-full border-[6px] border-solid border-[var(--foreground)] border-r-transparent"></div>
+                </div>
+                <div id="empty-state-message" class="hidden text-center py-32 text-[11px] font-bold uppercase tracking-widest opacity-20 text-center">No Assets Found</div>
+                <footer class="text-center mt-40 opacity-15">
+                    <p class="text-[9px] font-black uppercase tracking-[0.8em]">Central Hub &bull; 2026</p>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="file-list-modal" class="modal fixed inset-0 z-[150] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 opacity-0 pointer-events-none transition-all"></div>
+    <div id="project-form-modal" class="modal fixed inset-0 z-[150] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 opacity-0 pointer-events-none transition-all"></div>
+    <div id="user-management-modal" class="modal fixed inset-0 z-[150] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 opacity-0 pointer-events-none transition-all"></div>
+    <div id="confirm-modal" class="modal fixed inset-0 z-[160] flex items-center justify-center bg-black/95 backdrop-blur-lg p-4 opacity-0 pointer-events-none transition-all"></div>
+    <div id="project-details-modal" class="modal fixed inset-0 z-[150] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 opacity-0 pointer-events-none transition-all"></div>
+    <div id="user-profile-modal" class="modal fixed inset-0 z-[150] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 opacity-0 pointer-events-none transition-all"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, addDoc, updateDoc, deleteDoc, getDoc, setDoc, getDocs, writeBatch, serverTimestamp, query, orderBy, limit, where, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyBboBzBwvf_JKxWNYS7J7ffytmQlhOC1HU",
+            authDomain: "fas-central-hub.firebaseapp.com",
+            projectId: "fas-central-hub",
+            storageBucket: "fas-central-hub.firebasestorage.app",
+            messagingSenderId: "22521226724",
+            appId: "1:22521226724:web:f566c704f2d45683c693f1"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        const projectsCollection = collection(db, "projects");
+        const usersCollection = collection(db, "users");
+        const invitesCollection = collection(db, "invites");
+        const notificationsCollection = collection(db, "notifications");
+
+        const authContainer = document.getElementById('auth-container');
+        const appContainer = document.getElementById('app-container');
+        const mainContent = document.getElementById('main-content');
+        const loginForm = document.getElementById('login-form');
+        const signupForm = document.getElementById('signup-form');
+        const authToggleLink = document.getElementById('auth-toggle-link');
+        const authError = document.getElementById('auth-error');
+        const signupError = document.getElementById('signup-error');
+        const signOutBtn = document.getElementById('sign-out-btn');
+        const adminControls = document.getElementById('admin-controls');
+        const manageUsersBtn = document.getElementById('manage-users-btn');
+        const searchInput = document.getElementById('search-input');
+        const filterNavigation = document.getElementById('filter-navigation');
+        const fileListModalEl = document.getElementById('file-list-modal');
+        const projectFormModalEl = document.getElementById('project-form-modal');
+        const userManagementModalEl = document.getElementById('user-management-modal');
+        const confirmModalEl = document.getElementById('confirm-modal');
+        const projectDetailsModalEl = document.getElementById('project-details-modal');
+        const userProfileModalEl = document.getElementById('user-profile-modal');
+        const addProjectBtn = document.getElementById('add-project-btn');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const emptyStateMessage = document.getElementById('empty-state-message');
+        const themeSwitcher = document.getElementById('theme-switcher');
+        const notificationBtn = document.getElementById('notification-btn');
+        const notificationPanel = document.getElementById('notification-panel');
+        const notificationList = document.getElementById('notification-list');
+        const notificationDot = document.getElementById('notification-dot');
+        const clearNotificationsBtn = document.getElementById('clear-notifications-btn');
+        const commandPalette = document.getElementById('command-palette');
+        const commandInput = document.getElementById('command-input');
+        const commandResults = document.getElementById('command-results');
+        
+        let allProjects = []; 
+        let activeFilter = 'All'; 
+        let currentUser = null;
+        let userRole = null; 
+        let favorites = []; 
+        let notifications = [];
+        let linkStatusMap = new Map(); 
+
+        // --- SCOPED GLOBAL VARIABLES FOR UNSUBSCRIBE ---
+        let unsubscribeProjects = null;
+        let unsubscribeNotifications = null;
+
+        // --- Optimized Performance Logic ---
+        const cardObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const card = entry.target;
+                    const id = card.dataset.id;
+                    card.classList.add('visible');
+                    const project = allProjects.find(p => p.id === id);
+                    if (project) {
+                        const iconContainer = card.querySelector('.icon-container');
+                        if (iconContainer && !iconContainer.dataset.loaded) {
+                            iconContainer.innerHTML = project.icon || '<i data-lucide="box"></i>';
+                            iconContainer.dataset.loaded = "true";
+                            lucide.createIcons({ props: { class: 'w-6 h-6' }, container: iconContainer });
+                        }
+                        if (project.type === 'webapp' && project.url && !linkStatusMap.has(id)) {
+                            checkUrlHealth(project.url).then(status => {
+                                linkStatusMap.set(id, status);
+                                const dot = card.querySelector('.status-dot');
+                                if (dot) dot.className = `status-dot ${status}`;
+                            });
+                        }
+                    }
+                    cardObserver.unobserve(card);
+                }
+            });
+        }, { threshold: 0.1 });
+
+        let paletteIndex = 0;
+        let paletteItems = [];
+
+        function closeCommandPalette() {
+            commandPalette.classList.add('opacity-0', 'pointer-events-none');
+            paletteIndex = 0;
+            commandInput.value = '';
+        }
+
+        function renderCommandResults() {
+            const queryText = commandInput.value.toLowerCase();
+            commandResults.innerHTML = '';
+            const actions = [{ id: 'theme', title: 'Toggle visual theme', icon: 'moon', action: () => themeSwitcher.click() }, { id: 'logout', title: 'Logout session', icon: 'log-out', action: () => signOutBtn.click() }];
+            if (userRole === 'admin') actions.push({ id: 'add', title: 'Add asset', icon: 'plus', action: () => showProjectForm() }, { id: 'users', title: 'Manage user registry', icon: 'shield', action: () => manageUsersBtnHandler() });
+            const navigation = ['All', 'Favorites', ...new Set(allProjects.map(p => p.category))].map(cat => ({ id: `nav-${cat}`, title: `Filter: ${cat}`, icon: 'zap', action: () => { activeFilter = cat; renderAll(); } }));
+            const projects = allProjects.map(p => ({ id: `p-${p.id}`, title: p.title, icon: 'box', action: () => { activeFilter = 'All'; renderAll(); setTimeout(() => { const card = document.querySelector(`.project-card[data-id="${p.id}"]`); if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); showProjectDetails(p); } }, 150); } }));
+            paletteItems = [...actions, ...navigation, ...projects].filter(i => i.title.toLowerCase().includes(queryText));
+            if (paletteItems.length === 0) { commandResults.innerHTML = '<div class="p-10 text-center text-[10px] font-bold opacity-20 uppercase tracking-widest">No entries found</div>'; return; }
+            paletteItems.forEach((item, idx) => {
+                const el = document.createElement('div');
+                el.className = `command-palette-item flex items-center space-x-4 px-5 py-4 rounded-xl cursor-pointer transition-all ${idx === paletteIndex ? 'selected' : 'hover:bg-[var(--secondary-bg)]'}`;
+                el.innerHTML = `<i data-lucide="${item.icon}" class="w-4 h-4 opacity-40"></i><div class="text-[11px] font-bold tracking-tight">${item.title}</div>`;
+                el.onclick = () => { item.action(); closeCommandPalette(); };
+                commandResults.appendChild(el);
+            });
+            lucide.createIcons();
+        }
+
+        const handlePaletteKey = (e) => {
+            if (!paletteItems.length) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); paletteIndex = (paletteIndex + 1) % paletteItems.length; renderCommandResults(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); paletteIndex = (paletteIndex - 1 + paletteItems.length) % paletteItems.length; renderCommandResults(); }
+            else if (e.key === 'Enter') { e.preventDefault(); paletteItems[paletteIndex].action(); closeCommandPalette(); }
+            else if (e.key === 'Escape') closeCommandPalette();
+        };
+
+        const saveToLocalStorage = (key, data) => { if(currentUser) localStorage.setItem(`${key}_${currentUser.uid}`, JSON.stringify(data)); };
+        const loadFromLocalStorage = (key, defaultValue = '[]') => {
+            if (!currentUser) return JSON.parse(defaultValue);
+            const item = localStorage.getItem(`${key}_${currentUser.uid}`);
+            return item ? JSON.parse(item) : JSON.parse(defaultValue);
+        };
+        const timeAgo = (timestamp) => {
+            if (!timestamp) return 'Just now';
+            const s = Math.floor((Date.now() - timestamp.toMillis()) / 1000);
+            if (s < 60) return "Just now";
+            if (s < 3600) return Math.floor(s / 60) + "m ago";
+            if (s < 86400) return Math.floor(s / 3600) + "h ago";
+            return Math.floor(s / 86400) + "d ago";
+        };
+
+        async function fetchUserRole(uid) {
+            const userDoc = await getDoc(doc(db, "users", uid));
+            userRole = userDoc.exists() ? userDoc.data().role : 'viewer';
+        }
+
+        async function checkUrlHealth(url) {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 4000); 
+                await fetch(url, { mode: 'no-cors', signal: controller.signal });
+                clearTimeout(timeoutId);
+                return 'online';
+            } catch (e) { return 'offline'; }
+        }
+
+        async function trackClick(projectId) {
+            try { await updateDoc(doc(db, "projects", projectId), { clickCount: increment(1) }); } catch (e) {}
+        }
+        
+        async function createNotification(action, title) {
+            try { await addDoc(notificationsCollection, { message: `${action}: ${title}`, userEmail: currentUser.email, timestamp: serverTimestamp() }); } catch (e) {}
+        }
+
+        function renderAll() {
+            mainContent.querySelectorAll('.project-section').forEach(el => el.remove());
+            emptyStateMessage.classList.add('hidden');
+            const categories = [...new Set(allProjects.map(p => p.category))].sort();
+            ['Favorites', ...categories].forEach(category => {
+                const section = document.createElement('div');
+                section.className = 'mb-16 project-section text-left';
+                section.innerHTML = `<h2 class="text-[10px] font-black mb-8 uppercase tracking-[0.4em] opacity-30 border-l-2 border-[var(--foreground)] pl-5">${category}</h2><div class="project-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8" data-category="${category}"></div>`;
+                const grid = section.querySelector('.project-grid');
+                const items = category === 'Favorites' ? allProjects.filter(p => favorites.includes(p.id)) : allProjects.filter(p => p.category === category);
+                if (items.length === 0) {
+                    if (category !== 'Favorites') section.classList.add('hidden');
+                    else grid.innerHTML = `<p class="text-[9px] font-black uppercase tracking-widest opacity-10 py-4 italic text-left">No items favorited</p>`;
+                } else {
+                    items.forEach(item => {
+                        const card = createCard(item);
+                        grid.appendChild(card);
+                        cardObserver.observe(card);
+                    });
+                }
+                mainContent.insertBefore(section, mainContent.querySelector('footer'));
+            });
+            renderFilterNavigation();
+            filterAndSearch();
+            if (userRole === 'admin') addDragAndDropListeners();
+        }
+
+        function createCard(project) {
+            const card = document.createElement('div');
+            card.className = `project-card glass-panel block p-6 transition-all cursor-pointer group relative overflow-hidden text-left`;
+            card.dataset.id = project.id; card.dataset.title = (project.title || '').toLowerCase(); card.dataset.category = project.category;
+            if (userRole === 'admin') card.draggable = true;
+            const isFavorited = favorites.includes(project.id);
+            card.innerHTML = `
+            <div>
+                <div class="flex items-start space-x-5">
+                    <div class="icon-container w-14 h-14 rounded-xl bg-[var(--icon-stage-bg)] flex items-center justify-center shrink-0 border border-[var(--card-border)] shadow-sm">
+                        <div class="w-5 h-5 bg-zinc-200/50 animate-pulse rounded-md"></div>
+                    </div>
+                    <div class="flex-1 min-w-0 pt-1 text-left">
+                        <div class="flex items-center">
+                            <span class="status-dot checking"></span>
+                            <h3 class="text-sm font-black uppercase tracking-tight truncate leading-none italic italic leading-none">${project.title}</h3>
+                        </div>
+                        <p class="mt-2.5 text-[11px] text-[var(--muted-foreground)] line-clamp-1 font-bold opacity-60 uppercase tracking-tight">${project.description || ''}</p>
+                    </div>
+                </div>
+                <div class="mt-6 flex flex-wrap gap-2">${(project.tags || []).slice(0,3).map(tag => `<span class="tag-badge">${tag}</span>`).join('')}</div>
+                <div class="absolute top-4 right-4 flex space-x-2 pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button class="favorite-btn p-2 rounded-xl bg-[var(--secondary-bg)] hover:bg-[var(--foreground)] hover:text-[var(--background)] transition-all ${isFavorited ? 'favorited' : ''}"><i data-lucide="star" class="w-3.5 h-3.5"></i></button>
+                    ${userRole === 'admin' ? `<button class="edit-btn p-2 rounded-xl bg-[var(--secondary-bg)] hover:bg-[var(--foreground)] hover:text-[var(--background)] transition-all"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}
+                </div>
+            </div>`;
+            return card;
+        }
+
+        function addDragAndDropListeners() {
+            const cards = document.querySelectorAll('.project-card');
+            cards.forEach(card => {
+                card.ondragstart = (e) => { e.dataTransfer.setData('text/plain', card.dataset.id); card.classList.add('dragging'); };
+                card.ondragend = () => card.classList.remove('dragging');
+                card.ondragover = (e) => e.preventDefault();
+                card.ondrop = async (e) => {
+                    e.preventDefault();
+                    const draggedId = e.dataTransfer.getData('text/plain');
+                    const targetId = card.dataset.id;
+                    if (draggedId === targetId) return;
+                    const items = allProjects.filter(p => p.category === card.dataset.category);
+                    const dIdx = items.findIndex(p => p.id === draggedId);
+                    const tIdx = items.findIndex(p => p.id === targetId);
+                    if (dIdx === -1 || tIdx === -1) return;
+                    const [moved] = items.splice(dIdx, 1);
+                    items.splice(tIdx, 0, moved);
+                    const batch = writeBatch(db);
+                    items.forEach((item, idx) => batch.update(doc(db, "projects", item.id), { order: idx }));
+                    await batch.commit();
+                };
+            });
+        }
+
+        function renderNotifications() {
+            if (notifications.length === 0) notificationList.innerHTML = `<li class="p-10 text-center text-[10px] font-bold opacity-15 uppercase tracking-[0.4em]">Registry feed clear</li>`;
+            else notificationList.innerHTML = notifications.map(n => `<li class="p-6 border-b border-[var(--card-border)] last:border-0 hover:bg-[var(--secondary-bg)]/20 text-left"><p class="text-[12px] font-bold tracking-tight italic leading-tight">${n.message}</p><p class="text-[9px] font-bold opacity-30 mt-2 uppercase tracking-widest">${timeAgo(n.timestamp)}</p></li>`).join('');
+        }
+
+        function filterAndSearch() {
+            let term = searchInput.value.toLowerCase();
+            let total = 0;
+            document.querySelectorAll('.project-card').forEach(card => {
+                const match = card.dataset.title.includes(term);
+                const catMatch = activeFilter === 'All' ? true : (activeFilter === 'Favorites' ? favorites.includes(card.dataset.id) : card.dataset.category === activeFilter);
+                const visible = match && catMatch;
+                card.classList.toggle('hidden', !visible);
+                if (visible) total++;
+            });
+            document.querySelectorAll('.project-section').forEach(s => s.classList.toggle('hidden', !s.querySelectorAll('.project-card:not(.hidden)').length));
+            emptyStateMessage.classList.toggle('hidden', total > 0);
+        }
+
+        function renderFilterNavigation() {
+            const categories = ['All', 'Favorites', ...new Set(allProjects.map(p => p.category))];
+            filterNavigation.innerHTML = categories.map(cat => `
+                <a href="#" data-category="${cat}" class="sidebar-filter-link flex items-center space-x-5 px-6 py-5 rounded-2xl ${cat === activeFilter ? 'active' : ''}">
+                    <i data-lucide="${cat === 'All' ? 'grid' : (cat === 'Favorites' ? 'star' : 'layers')}" class="w-4 h-4"></i>
+                    <span class="truncate italic uppercase tracking-widest text-[11px] font-black">${cat}</span>
+                </a>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function showFileListModal(project) {
+            if (!project.files || project.files.length === 0) return;
+            fileListModalEl.innerHTML = `
+                <div class="modal-content glass-panel w-full max-w-lg rounded-[2.5rem] p-12 max-h-[85vh] overflow-y-auto relative text-left shadow-2xl">
+                    <button class="close-modal-btn absolute top-10 right-10 p-2 opacity-40 hover:opacity-100 transition-all"><i data-lucide="x" class="w-6 h-6"></i></button>
+                    <div class="border-b border-[var(--card-border)] pb-8 mb-10 text-left">
+                        <h3 class="font-black uppercase tracking-tighter text-2xl italic leading-none">${project.title}</h3>
+                        <p class="text-[9px] font-black uppercase tracking-[0.2em] opacity-30 mt-3 italic">Files Registry</p>
+                    </div>
+                    <ul class="space-y-4">
+                        ${project.files.map(file => `
+                            <li>
+                                <a href="${file.url}" target="_blank" class="flex items-center justify-between p-5 rounded-[1.5rem] bg-[var(--secondary-bg)]/40 hover:bg-[var(--foreground)] hover:text-[var(--background)] border border-[var(--card-border)] transition-all group">
+                                    <span class="text-[12px] font-bold truncate pr-4 uppercase tracking-tight italic text-left">${file.title}</span>
+                                    <i data-lucide="external-link" class="w-4 h-4 opacity-40 group-hover:opacity-100"></i>
+                                </a>
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>`;
+            fileListModalEl.classList.remove('opacity-0', 'pointer-events-none');
+            lucide.createIcons();
+        }
+
+        function showProjectDetails(project) {
+            const isFolder = project.type === 'folder' || project.type === 'collection';
+            const actionText = isFolder ? 'Browse Files' : 'Launch Application';
+            projectDetailsModalEl.innerHTML = `
+                <div class="modal-content glass-panel w-full max-w-lg rounded-[3rem] shadow-3xl p-14 text-center relative">
+                    <button class="close-modal-btn absolute top-12 right-12 p-2 opacity-50 hover:opacity-100 transition-all"><i data-lucide="x" class="w-7 h-7"></i></button>
+                    <div class="flex justify-center mb-12">
+                        <div class="w-28 h-28 rounded-3xl bg-[var(--icon-stage-bg)] flex items-center justify-center border border-[var(--card-border)] shadow-2xl scale-110">${project.icon || '<i data-lucide="box" class="w-10 h-10"></i>'}</div>
+                    </div>
+                    <h2 class="text-3xl font-black uppercase italic tracking-tighter mb-4 leading-none text-center">${project.title}</h2>
+                    <p class="text-[11px] font-black uppercase tracking-[0.5em] opacity-30 mb-8 border-y border-[var(--card-border)] py-3 inline-block">${project.category}</p>
+                    <p class="text-sm font-medium tracking-tight mb-10 leading-relaxed text-[var(--muted-foreground)] text-center">${project.description || 'No description available for this asset.'}</p>
+                    <button id="main-action-btn" class="btn-primary w-full py-6 rounded-[1.5rem] shadow-2xl text-[12px] tracking-[0.2em] italic uppercase">${actionText}</button>
+                </div>`;
+            projectDetailsModalEl.classList.remove('opacity-0', 'pointer-events-none');
+            projectDetailsModalEl.querySelector('#main-action-btn').onclick = () => { 
+                if (isFolder) {
+                    projectDetailsModalEl.classList.add('opacity-0', 'pointer-events-none');
+                    showFileListModal(project);
+                } else {
+                    trackClick(project.id); window.open(project.url, '_blank'); 
+                }
+            };
+            lucide.createIcons();
+        }
+
+        function showProjectForm(project = {}) {
+            const isEditing = !!project.id;
+            let currentTags = [...(project.tags || [])];
+            let currentFiles = [...(project.files || [])];
+            const iconList = ['database', 'grid', 'bar-chart-3', 'box', 'folder', 'layers', 'file-text', 'dollar-sign', 'file-check', 'clipboard-list', 'archive', 'settings', 'globe', 'server', 'pen-tool', 'shopping-cart', 'trending-up', 'cpu', 'shield', 'activity', 'target', 'rocket', 'zap' ];
+            const iconPickerHTML = iconList.map(i => `<button type="button" data-icon="${i}" class="p-3 rounded-2xl hover:bg-[var(--foreground)] hover:text-[var(--background)] transition-all ${project.iconName === i ? 'bg-[var(--foreground)] text-[var(--background)] shadow-lg' : 'text-[var(--muted-foreground)]'}"><i data-lucide="${i}" class="w-5 h-5"></i></button>`).join('');
+            
+            projectFormModalEl.innerHTML = `
+                <div class="modal-content glass-panel w-full max-w-xl rounded-[2rem] shadow-2xl p-10 max-h-[90vh] overflow-y-auto text-left">
+                    <form id="project-form">
+                        <div class="flex justify-between items-center mb-10"><h2 class="text-3xl font-black uppercase tracking-tighter italic leading-none">${isEditing ? 'Modify' : 'Initialize'} Entry</h2><button type="button" class="close-modal-btn p-2 opacity-50 hover:opacity-100 transition-opacity"><i data-lucide="x" class="w-6 h-6"></i></button></div>
+                        <div class="space-y-8">
+                            <input type="hidden" name="id" value="${project.id || ''}"><input type="hidden" name="iconName" value="${project.iconName || 'box'}">
+                            <div><label class="text-[9px] font-black uppercase text-[var(--muted-foreground)] mb-3 block tracking-[0.3em]">Title</label><input type="text" name="title" value="${project.title || ''}" required placeholder="Asset title" class="input-base w-full rounded-2xl px-6 py-4 text-sm font-bold tracking-tight"></div>
+                            <div><label class="text-[9px] font-black uppercase text-[var(--muted-foreground)] mb-3 block tracking-[0.3em]">Description</label><textarea name="description" placeholder="Short description..." class="input-base w-full rounded-2xl px-6 py-4 text-xs font-medium h-28 tracking-tight">${project.description || ''}</textarea></div>
+                            <div class="grid grid-cols-2 gap-8">
+                                <div><label class="text-[9px] font-black uppercase text-[var(--muted-foreground)] mb-3 block tracking-[0.3em]">Category</label><input type="text" name="category" list="cat-list" value="${project.category || ''}" required placeholder="e.g. Web Apps" class="input-base w-full rounded-2xl px-6 py-4 text-[10px] font-bold"><datalist id="cat-list">${[...new Set(allProjects.map(p=>p.category))].map(c=>`<option value="${c}">`).join('')}</datalist></div>
+                                <div><label class="text-[9px] font-black uppercase text-[var(--muted-foreground)] mb-3 block tracking-[0.3em]">Type</label><select name="type" id="type-select" class="input-base w-full rounded-2xl px-6 py-4 text-[10px] font-bold"><option value="webapp" ${project.type === 'webapp' ? 'selected' : ''}>WEB APP</option><option value="folder" ${project.type === 'folder' ? 'selected' : ''}>FOLDER</option><option value="collection" ${project.type === 'collection' ? 'selected' : ''}>VAULT</option></select></div>
+                            </div>
+                            
+                            <div id="url-entry" class="${project.type && project.type !== 'webapp' ? 'hidden' : ''}"><label class="text-[9px] font-black uppercase text-[var(--muted-foreground)] mb-3 block tracking-[0.3em]">System URL</label><input type="url" name="url" placeholder="https://resource-link.com" value="${project.url || ''}" class="input-base w-full rounded-2xl px-6 py-4 text-[11px] font-medium"></div>
+                            <div id="items-entry" class="${project.type && project.type === 'webapp' ? 'hidden' : ''}"><div class="flex justify-between items-center mb-4"><label class="text-[10px] font-black uppercase text-[var(--muted-foreground)] tracking-[0.3em]">Browse Files</label><button type="button" id="add-item-btn" class="text-[9px] font-black text-[var(--foreground)] border-b-2 border-[var(--foreground)] uppercase tracking-widest">Add Item</button></div><div id="items-list-container" class="space-y-4"></div></div>
+                            <div><label class="text-[9px] font-black uppercase text-[var(--muted-foreground)] mb-3 block tracking-[0.3em]">Tags</label><div id="tag-input-wrapper" class="input-base w-full rounded-2xl px-4 py-3 flex flex-wrap gap-2 items-center min-h-[60px]"><input type="text" id="tag-input-field" placeholder="Add identifier..." class="bg-transparent text-[10px] focus:outline-none flex-grow font-bold uppercase tracking-widest"></div></div>
+                            <div><label class="text-[9px] font-black uppercase text-[var(--muted-foreground)] mb-4 block tracking-[0.3em]">Icon</label><div id="icon-picker-grid" class="grid grid-cols-6 gap-3 p-6 border border-[var(--card-border)] rounded-3xl bg-black/5 dark:bg-white/5">${iconPickerHTML}</div></div>
+                        </div>
+                        <p id="form-error" class="text-red-500 text-center text-[10px] font-black uppercase mt-8 h-4"></p>
+                        <div class="flex gap-6 mt-12"><button type="button" class="close-modal-btn btn-secondary flex-1 py-5 rounded-2xl text-[10px] uppercase">Cancel</button><button type="submit" class="btn-primary flex-1 py-5 rounded-2xl shadow-2xl text-[10px] uppercase italic">Confirm Registry</button></div>
+                    </form>
+                </div>`;
+            
+            projectFormModalEl.classList.remove('opacity-0', 'pointer-events-none');
+            const form = projectFormModalEl.querySelector('#project-form'), typeSelect = form.querySelector('#type-select'), tagInput = form.querySelector('#tag-input-field'), tagWrapper = form.querySelector('#tag-input-wrapper'), itemsContainer = form.querySelector('#items-list-container'), addItemBtn = form.querySelector('#add-item-btn');
+            const renderFormTags = () => { form.querySelectorAll('.tag-input-badge').forEach(el => el.remove()); currentTags.forEach(tag => { const span = document.createElement('span'); span.className = 'tag-input-badge'; span.innerHTML = `${tag} <button type="button" data-tag="${tag}" class="ml-2 font-black">&times;</button>`; tagWrapper.insertBefore(span, tagInput); }); };
+            const renderFormItems = () => { itemsContainer.innerHTML = ''; currentFiles.forEach((file, index) => { const div = document.createElement('div'); div.className = 'flex flex-col space-y-2 bg-[var(--secondary-bg)]/30 p-4 rounded-xl border border-[var(--card-border)] relative'; div.innerHTML = `<input type="text" placeholder="NAME" value="${file.title}" class="item-name input-base w-full rounded-lg px-3 py-2 text-[10px] font-bold"><input type="url" placeholder="URL" value="${file.url}" class="item-url input-base w-full rounded-lg px-3 py-2 text-[10px] font-medium"><button type="button" class="remove-item-btn absolute top-2 right-2 text-red-500 p-1" data-index="${index}"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`; itemsContainer.appendChild(div); }); lucide.createIcons(); };
+            typeSelect.onchange = () => { const isWeb = typeSelect.value === 'webapp'; form.querySelector('#url-entry').classList.toggle('hidden', !isWeb); form.querySelector('#items-entry').classList.toggle('hidden', isWeb); };
+            addItemBtn.onclick = () => { currentFiles.push({ title: '', url: '' }); renderFormItems(); };
+            itemsContainer.onclick = (e) => { const removeBtn = e.target.closest('.remove-item-btn'); if (removeBtn) { currentFiles.splice(removeBtn.dataset.index, 1); renderFormItems(); } };
+            tagInput.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); const val = tagInput.value.trim().toLowerCase(); if (val && !currentTags.includes(val)) { currentTags.push(val); renderFormTags(); } tagInput.value = ''; } };
+            tagWrapper.onclick = (e) => { if (e.target.dataset.tag) { currentTags = currentTags.filter(t => t !== e.target.dataset.tag); renderFormTags(); } };
+            form.querySelector('#icon-picker-grid').onclick = (e) => { const btn = e.target.closest('[data-icon]'); if (btn) { form.iconName.value = btn.dataset.icon; form.querySelectorAll('#icon-picker-grid button').forEach(b => b.classList.remove('bg-[var(--foreground)]', 'text-[var(--background)]', 'shadow-lg')); btn.classList.add('bg-[var(--foreground)]', 'text-[var(--background)]', 'shadow-lg'); } };
+            form.onsubmit = async (e) => {
+                e.preventDefault(); const btn = form.querySelector('button[type="submit"]'); btn.disabled = true; btn.textContent = 'Writing...';
+                const finalFiles = [...itemsContainer.children].map(row => ({ title: row.querySelector('.item-name').value.trim(), url: row.querySelector('.item-url').value.trim() })).filter(f => f.title && f.url);
+                const id = form.elements.id.value; const iconSVG = `<i data-lucide="${form.iconName.value}" class="w-7 h-7"></i>`;
+                const data = { title: form.title.value, description: form.description.value, type: form.type.value, url: form.type.value === 'webapp' ? form.url.value : '', category: form.category.value, icon: iconSVG, iconName: form.iconName.value, tags: currentTags, files: finalFiles, lastUpdatedAt: serverTimestamp() };
+                try {
+                    if (id) await updateDoc(doc(db, "projects", id), data);
+                    else await addDoc(projectsCollection, { ...data, clickCount: 0, order: allProjects.length });
+                    await createNotification(id ? "Asset updated" : "Asset created", data.title);
+                    projectFormModalEl.classList.add('opacity-0', 'pointer-events-none');
+                } catch (err) { document.getElementById('form-error').textContent = err.message; }
+                finally { btn.disabled = false; btn.textContent = 'Confirm Registry'; }
+            };
+            renderFormTags(); renderFormItems(); lucide.createIcons();
+        }
+
+        async function manageUsersBtnHandler() {
+            const users = (await getDocs(usersCollection)).docs.map(d => ({id: d.id, ...d.data()}));
+            const invites = (await getDocs(invitesCollection)).docs.map(d => ({email: d.id, ...d.data()}));
+            userManagementModalEl.innerHTML = `
+                <div class="modal-content glass-panel w-full max-w-lg rounded-[2rem] shadow-2xl p-10 overflow-hidden text-left">
+                    <div class="flex justify-between mb-8 items-center"><h2 class="text-2xl font-black uppercase italic italic tracking-tighter leading-none text-left">Registry Access</h2><button class="close-modal-btn opacity-50 hover:opacity-100 transition-opacity"><i data-lucide="x" class="w-6 h-6"></i></button></div>
+                    <div class="flex space-x-1 p-1 bg-[var(--secondary-bg)] rounded-xl mb-8">
+                        <button data-tab="invites" class="tab-trigger active flex-1 py-3 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all">Pending</button>
+                        <button data-tab="users" class="tab-trigger flex-1 py-3 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all">Users</button>
+                    </div>
+                    <div id="invites-tab"><form id="invite-user-form" class="mb-8 flex gap-3"><input type="email" name="inviteEmail" placeholder="USER EMAIL" class="input-base flex-1 px-4 py-3 rounded-xl text-[10px] font-bold tracking-tight uppercase" required><select name="inviteRole" class="input-base px-4 py-3 rounded-xl text-[10px] font-black uppercase"><option value="viewer">VIEWER</option><option value="admin">ADMIN</option></select><button type="submit" class="btn-primary px-5 rounded-xl"><i data-lucide="send" class="w-4 h-4"></i></button></form><ul class="space-y-2 max-h-60 overflow-auto">${invites.map(i => `<li class="flex justify-between items-center p-4 bg-[var(--secondary-bg)]/40 rounded-xl border border-[var(--card-border)]"><span class="text-[10px] font-bold opacity-60 text-left">${i.email} [${i.role.toUpperCase()}]</span><button data-email="${i.email}" class="delete-invite-btn text-red-500 font-black"><i data-lucide="x-circle" class="w-4 h-4"></i></button></li>`).join('') || '<li class="text-[10px] font-black uppercase opacity-20 py-10 text-center">No pending invitations</li>'}</ul></div>
+                    <div id="users-tab" class="hidden"><ul class="space-y-2 max-h-96 overflow-auto">${users.map(u => `<li class="p-4 bg-[var(--secondary-bg)]/40 rounded-xl border border-[var(--card-border)] flex items-center justify-between"><div class="flex-1 min-w-0 text-left"><p class="text-[10px] font-bold italic truncate">${u.email}</p><p class="text-[8px] font-black uppercase opacity-30 mt-1">${u.role}</p></div>${u.id !== currentUser.uid ? `<button data-userid="${u.id}" class="delete-user-btn text-red-500 opacity-50 hover:opacity-100 transition-opacity"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-[8px] font-black uppercase opacity-20 italic">Active</span>'}</li>`).join('')}</ul></div>
+                </div>`;
+            userManagementModalEl.classList.remove('opacity-0', 'pointer-events-none');
+            const tabTriggers = userManagementModalEl.querySelectorAll('.tab-trigger');
+            tabTriggers.forEach(t => t.onclick = () => {
+                tabTriggers.forEach(b => b.classList.remove('active', 'bg-[var(--foreground)]', 'text-[var(--background)]'));
+                t.classList.add('active', 'bg-[var(--foreground)]', 'text-[var(--background)]');
+                userManagementModalEl.querySelector('#invites-tab').classList.toggle('hidden', t.dataset.tab !== 'invites');
+                userManagementModalEl.querySelector('#users-tab').classList.toggle('hidden', t.dataset.tab !== 'users');
+            });
+            userManagementModalEl.querySelector('#invite-user-form').onsubmit = async (e) => { e.preventDefault(); await setDoc(doc(db, "invites", e.target.inviteEmail.value.trim().toLowerCase()), { role: e.target.inviteRole.value, createdAt: serverTimestamp() }); manageUsersBtnHandler(); };
+            userManagementModalEl.onclick = async (e) => {
+                if (e.target.closest('.delete-invite-btn')) { await deleteDoc(doc(db, "invites", e.target.closest('.delete-invite-btn').dataset.email)); manageUsersBtnHandler(); }
+                if (e.target.closest('.delete-user-btn')) { const uid = e.target.closest('.delete-user-btn').dataset.userid; if(confirm("Confirm removal?")) { await deleteDoc(doc(db, "users", uid)); manageUsersBtnHandler(); } }
+            };
+            lucide.createIcons();
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user; await fetchUserRole(user.uid); favorites = loadFromLocalStorage('favoriteProjects');
+                authContainer.style.display = 'none'; appContainer.classList.remove('hidden');
+                if (userRole === 'admin') adminControls.classList.remove('hidden');
+                document.getElementById('user-profile-container').innerHTML = `<button id="user-profile-btn" class="w-full flex items-center justify-start space-x-3 px-4 py-4 rounded-2xl text-[10px] font-bold uppercase tracking-[0.1em] bg-[var(--secondary-bg)] hover:bg-[var(--foreground)] hover:text-[var(--background)] transition-all border border-[var(--card-border)] shadow-sm"><i data-lucide="user" class="flex-shrink-0 w-3.5 h-3.5"></i><span class="truncate flex-1 min-w-0 text-left font-bold uppercase tracking-widest italic">${currentUser.email}</span></button>`;
+                lucide.createIcons();
+                if (unsubscribeProjects) unsubscribeProjects();
+                unsubscribeProjects = onSnapshot(projectsCollection, (snapshot) => { allProjects = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); allProjects.sort((a, b) => (a.order ?? 999) - (b.order ?? 999)); loadingIndicator.style.display = 'none'; renderAll(); });
+                if (unsubscribeNotifications) unsubscribeNotifications();
+                unsubscribeNotifications = onSnapshot(query(notificationsCollection, orderBy("timestamp", "desc"), limit(10)), (snapshot) => { notifications = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); renderNotifications(); });
+            } else { currentUser = null; authContainer.style.display = 'flex'; appContainer.classList.add('hidden'); }
+        });
+
+        document.addEventListener('click', async (e) => {
+            if (e.target.classList.contains('modal')) e.target.classList.add('opacity-0', 'pointer-events-none');
+            if (e.target.closest('.close-modal-btn')) e.target.closest('.modal').classList.add('opacity-0', 'pointer-events-none');
+            if (e.target.closest('.sidebar-filter-link')) { activeFilter = e.target.closest('.sidebar-filter-link').dataset.category; renderAll(); }
+            if (e.target.closest('#user-profile-btn')) {
+                userProfileModalEl.innerHTML = `<div class="modal-content glass-panel w-full max-w-sm rounded-[2.5rem] p-12 text-center shadow-2xl relative"><button class="close-modal-btn absolute top-8 right-8 p-2 opacity-50 hover:opacity-100 transition-all"><i data-lucide="x" class="w-5 h-5"></i></button><div class="mb-10 opacity-20"><i data-lucide="shield" class="w-20 h-20 mx-auto"></i></div><p class="text-sm font-black italic mb-1 text-center truncate">${currentUser.email}</p><p class="text-[9px] font-black uppercase tracking-[0.2em] opacity-30 mb-10 text-center uppercase tracking-widest">${userRole} Access</p><button id="reset-password-btn" class="btn-secondary w-full py-4 rounded-2xl text-[10px] uppercase font-black tracking-widest">Reset password</button></div>`;
+                userProfileModalEl.classList.remove('opacity-0', 'pointer-events-none'); lucide.createIcons();
+            }
+            if (e.target.closest('#reset-password-btn')) { try { await sendPasswordResetEmail(auth, currentUser.email); e.target.textContent = 'Email Sent'; } catch(err){} }
+            const card = e.target.closest('.project-card');
+            if (card && !e.target.closest('.favorite-btn') && !e.target.closest('.edit-btn')) showProjectDetails(allProjects.find(p => p.id === card.dataset.id));
+            if (e.target.closest('.favorite-btn')) { const id = e.target.closest('.project-card').dataset.id; favorites = favorites.includes(id) ? favorites.filter(i => i !== id) : [...favorites, id]; saveToLocalStorage('favoriteProjects', favorites); renderAll(); }
+            if (e.target.closest('.edit-btn')) showProjectForm(allProjects.find(p => p.id === e.target.closest('.project-card').dataset.id));
+            if (e.target.closest('#add-project-btn')) showProjectForm();
+            if (e.target.closest('#manage-users-btn')) manageUsersBtnHandler();
+        });
+
+        loginForm.onsubmit = (e) => { e.preventDefault(); signInWithEmailAndPassword(auth, loginForm.email.value, loginForm.password.value).catch(() => authError.textContent = 'Authentication denied'); };
+        signupForm.onsubmit = async (e) => {
+            e.preventDefault(); const email = signupForm.email.value.trim().toLowerCase(), password = signupForm.password.value; const snap = await getDoc(doc(db, "invites", email)); if (!snap.exists()) { signupError.textContent = 'Invitation required'; return; }
+            try { const cred = await createUserWithEmailAndPassword(auth, email, password); await setDoc(doc(db, "users", cred.user.uid), { email, role: snap.data().role, createdAt: serverTimestamp() }); await deleteDoc(doc(db, "invites", email)); } catch (err) { signupError.textContent = 'Error'; }
+        };
+
+        authToggleLink.onclick = (e) => { e.preventDefault(); loginForm.classList.toggle('hidden'); signupForm.classList.toggle('hidden'); authToggleLink.textContent = loginForm.classList.contains('hidden') ? 'Return to Login' : "Don't have an account? Sign up"; };
+        signOutBtn.onclick = () => signOut(auth);
+        themeSwitcher.onclick = () => { document.documentElement.classList.toggle('dark'); localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); };
+        notificationBtn.onclick = (e) => { e.stopPropagation(); notificationPanel.classList.toggle('hidden'); saveToLocalStorage('lastSeen', Date.now()); notificationDot.classList.add('hidden'); };
+        searchInput.oninput = filterAndSearch;
+
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+        lucide.createIcons();
+        document.addEventListener('mousemove', (e) => { document.documentElement.style.setProperty('--mouse-x', `${e.clientX}px`); document.documentElement.style.setProperty('--mouse-y', `${e.clientY}px`); });
+        window.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); commandPalette.classList.remove('opacity-0', 'pointer-events-none'); commandInput.focus(); renderCommandResults(); } });
+        commandInput.oninput = renderCommandResults; commandInput.onkeydown = handlePaletteKey;
+    </script>
+</body>
+</html>
